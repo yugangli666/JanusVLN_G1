@@ -35,5 +35,8 @@ scipy
 matplotlib
 protobuf
 qwen_vl_utils
+requests
+pillow
+casadi
 spicy
 terminaltables

@@ -51,6 +51,8 @@ https://github.com/user-attachments/assets/bc477e20-2dd2-4927-b382-f483f578f3e1
 - [🏆 Model Zoo](#-Model-Zoo)
 - [🚀 Training](#-Training)
 - [📈 Evaluation](#-Evaluation)
+- [🤖 G1 Deployment (ROS 2 Foxy)](#-Unitree-G1-Real-World-Deployment-Ubuntu-2004--ROS-2-Foxy)
+- [🤖 Local G1 Deployment (ROS 2 Humble, RGB-D)](#-Local-G1-Deployment-ROS-2-Humble-RGB-D)
 - [📜 Citing](#-Citing)
 <p align="right"><a href="#readme-top"><img src=https://img.shields.io/badge/back%20to%20top-red?style=flat
 ></a></p>
@@ -317,6 +319,42 @@ The default Unitree topics are `/lf/odommodestate` and `/api/sport/request`.
 They can be changed with `--odom-topic` and `--control-topic`. Per-run RGB
 frames, server responses, and the actual executed commands are written to
 `g1_client/logs/run_*/`.
+
+For the validated Ubuntu 20.04 / ROS 2 Foxy deployment, including D455 setup,
+safety checks, log reports, and troubleshooting, see the
+[G1 Foxy user guide](docs/janusvln_g1_foxy_user_guide.md).
+
+<p align="right"><a href="#readme-top"><img src=https://img.shields.io/badge/back%20to%20top-red?style=flat
+></a></p>
+
+
+## 🤖 Local G1 Deployment (ROS 2 Humble, RGB-D)
+
+This local deployment entry is aligned with the stable InternNav runtime under `deploy_packages/g1_vln_model_runtime`. It uses a ROS 2 Humble G1 client that sends RGB+depth observations to `/eval_dual`, accepts either `discrete_action` or `trajectory`, and logs each navigation run. The default model path is:
+
+> This is a separate protocol from the upstream Foxy client above: do not point
+> `g1_client/` at `/eval_dual`, or `realworld/g1_vln_client.py` at
+> `/eval_janus`. Both servers default to port `5801`, so run only one of them
+> on a workstation at a time (or choose a different `JANUSVLN_PORT`).
+
+```bash
+/home/ubuntu/model/JanusVLN_Extra
+```
+
+Start the model server:
+
+```bash
+bash scripts/run_realworld_server.sh
+```
+
+Start the G1 client on the robot:
+
+```bash
+python3 -m pip install -r realworld/requirements_g1.txt
+./run_g1_vln_client.sh --server-url http://SERVER_IP:5801/eval_dual --instruction "..."
+```
+
+See [docs/janusvln_g1_deployment.md](docs/janusvln_g1_deployment.md) for ROS2 topics, Unitree workspace setup, logging, safety options, and troubleshooting.
 
 <p align="right"><a href="#readme-top"><img src=https://img.shields.io/badge/back%20to%20top-red?style=flat
 ></a></p>
