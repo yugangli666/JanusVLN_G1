@@ -8,6 +8,7 @@ isort
 datasets
 evaluate
 httpx
+flask
 jsonlines
 numpy
 peft
@@ -36,4 +37,3 @@ protobuf
 qwen_vl_utils
 spicy
 terminaltables
-

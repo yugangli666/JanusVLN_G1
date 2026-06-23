@@ -225,6 +225,99 @@ Use multiple GPUs to infer the model for evaluation:
 bash scripts/evaluation.sh
 ```
 
+## 🤖 Unitree G1 Real-World Deployment (Ubuntu 20.04 + ROS 2 Foxy)
+
+`g1_client/` adds a real-world bridge for the G1 image used in this project.
+JanusVLN predicts the same four discrete actions used during evaluation:
+`MOVE_FORWARD`, `TURN_LEFT`, `TURN_RIGHT`, and `STOP`.  A workstation runs the
+model; the G1 only streams RGB frames and executes the returned action through
+the Unitree ROS 2 API.
+
+> The model was trained in simulation. Start in a clear, supervised area with
+> the robot supported if necessary. The client defaults to conservative speed,
+> does not send the stand-up FSM sequence unless `--init-robot` is supplied,
+> and sends a stop command on an HTTP/model error or after `--max-steps`.
+
+### Workstation: start the model service
+
+Install the normal project dependencies (including `flask`) in the JanusVLN
+environment, then start the server with a downloaded JanusVLN checkpoint:
+
+```bash
+cd /path/to/JanusVLN_G1
+bash scripts/realworld/run_janusvln_server.sh \
+  --model-path /path/to/JanusVLN_Extra \
+  --device cuda:0
+```
+
+The service listens on `http://0.0.0.0:5801/eval_janus`; `GET /healthz` is a
+lightweight readiness check. It keeps the temporal image state for one active
+robot session, so use one G1 client per server process.
+
+### G1: Foxy environment and camera
+
+On the G1 PC, install only the non-ROS client packages:
+
+```bash
+cd /path/to/JanusVLN_G1/g1_client
+python3 -m pip install -r requirements_g1.txt
+```
+
+The launchers load `/opt/ros/foxy/setup.bash` and then
+`~/unitree_ros2/cyclonedds_ws/install/local_setup.bash`. They deliberately do
+not load `~/unitree_ros2/setup.sh`, because its setup chain imports Noetic on
+this G1 image. They also select CycloneDDS and ROS domain `0`, which is where
+the G1 state/control topics are available.
+
+If the Unitree workspace or domain differs, override them without editing the
+files:
+
+```bash
+UNITREE_ROS_SETUP=/path/to/install/local_setup.bash \
+UNITREE_ROS_DOMAIN_ID=0 \
+UNITREE_DDS_INTERFACE=eno1 \
+bash run_d455_camera.sh
+```
+
+In one terminal, start the D455 (the default Foxy topics are
+`/camera/color/image_raw` and `/camera/aligned_depth_to_color/image_raw`):
+
+```bash
+cd /path/to/JanusVLN_G1/g1_client
+bash run_d455_camera.sh
+```
+
+The model receives RGB, matching JanusVLN's training/evaluation input; aligned
+depth is still enabled for monitoring and later safety extensions.
+
+### G1: run navigation
+
+First test the full ROS/HTTP path without publishing a motion command:
+
+```bash
+cd /path/to/JanusVLN_G1/g1_client
+bash run_g1_client.sh \
+  --server-url http://WORKSTATION_IP:5801/eval_janus \
+  --instruction "Walk forward to the chair and stop." \
+  --dry-run
+```
+
+When the robot is in a safe area and already standing in locomotion mode,
+remove `--dry-run`. Add `--init-robot` only when it is safe for this client to
+send `Damp -> StandUp -> Start locomotion`.
+
+```bash
+bash run_g1_client.sh \
+  --server-url http://WORKSTATION_IP:5801/eval_janus \
+  --instruction "Walk forward to the chair and stop." \
+  --max-v 0.20 --max-w 0.30 --max-steps 40
+```
+
+The default Unitree topics are `/lf/odommodestate` and `/api/sport/request`.
+They can be changed with `--odom-topic` and `--control-topic`. Per-run RGB
+frames, server responses, and the actual executed commands are written to
+`g1_client/logs/run_*/`.
+
 <p align="right"><a href="#readme-top"><img src=https://img.shields.io/badge/back%20to%20top-red?style=flat
 ></a></p>
 
@@ -250,4 +343,3 @@ If you find FSDrive is useful in your research or applications, please consider 
 
 ## 🙏 Acknowledgement
 Our work is primarily based on the following codebases:[Qwen2.5-VL](https://github.com/QwenLM/Qwen3-VL), [VGGT](https://github.com/facebookresearch/vggt), [StreamVLN](https://github.com/InternRobotics/StreamVLN), [VG-LLM](https://github.com/LaVi-Lab/VG-LLM). We are sincerely grateful for their work.
-

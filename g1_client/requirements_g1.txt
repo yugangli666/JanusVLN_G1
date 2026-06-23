@@ -1,0 +1,4 @@
+# ROS packages (rclpy, cv_bridge, unitree_api and unitree_go) come from Foxy.
+numpy
+Pillow
+requests
